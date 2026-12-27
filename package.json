@@ -1,0 +1,27 @@
+{
+  "name": "load-balancer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "balancer": "tsx src/balancer/server.ts",
+    "backend": "tsx src/backends/server.ts",
+    "backends": "concurrently -n s1,s2,s3,s4,s5 \"tsx src/backends/server.ts server-1 3001\" \"tsx src/backends/server.ts server-2 3002\" \"tsx src/backends/server.ts server-3 3003\" \"tsx src/backends/server.ts server-4 3004\" \"tsx src/backends/server.ts server-5 3005\"",
+    "typecheck": "tsc",
+    "test": "vitest run"
+    
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "concurrently": "^10.1.0",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
