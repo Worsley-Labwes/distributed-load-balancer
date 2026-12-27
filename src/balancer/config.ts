@@ -5,6 +5,12 @@ export const config = {
   algorithm: process.env.LB_ALGORITHM ?? "round-robin",
   connectTimeoutMs: 2000,
   responseTimeoutMs: 10_000,
+  health: {
+    intervalMs: Number(process.env.HEALTH_INTERVAL_MS ?? 2000),
+    timeoutMs: Number(process.env.HEALTH_TIMEOUT_MS ?? 1000),
+    failureThreshold: Number(process.env.FAILURE_THRESHOLD ?? 3),
+    recoveryThreshold: Number(process.env.RECOVERY_THRESHOLD ?? 2),
+  },
 };
 
 const weights = [5, 3, 2, 1, 1];

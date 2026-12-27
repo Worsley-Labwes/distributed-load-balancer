@@ -1,9 +1,12 @@
+import { HealthMonitor } from "../health/healthMonitor.js";
 import { createProxyServer } from "../proxy/proxy.js";
 import { createAlgorithm } from "./algorithms/index.js";
 import { backends, config } from "./config.js";
 
 const algorithm = createAlgorithm(config.algorithm);
+const health = new HealthMonitor(backends, { ...config.health, log: console.log });
 const server = createProxyServer({
+  health,
   backends,
   algorithm,
   connectTimeoutMs: config.connectTimeoutMs,
@@ -18,10 +21,15 @@ server.on("error", (error) => {
 
 server.listen(config.port, () => {
   console.log(`Load balancer on port ${config.port} using ${algorithm.name}`);
+  console.log(
+    `Health checks every ${config.health.intervalMs}ms, DOWN after ${config.health.failureThreshold} failures`,
+  );
+  health.start();
 });
 
 function shutdown(signal: string) {
   console.log(`Received ${signal}, shutting down`);
+  health.stop();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(1), 15_000).unref();
 }
