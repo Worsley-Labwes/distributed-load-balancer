@@ -15,12 +15,12 @@ const factories: Record<string, () => LoadBalancingAlgorithm> = {
   "least-response-time": () => new LeastResponseTime(),
 };
 
+export const algorithmNames = Object.keys(factories);
+
 export function createAlgorithm(name: string): LoadBalancingAlgorithm {
   const factory = factories[name];
   if (!factory) {
-    throw new Error(
-      `Unknown algorithm "${name}". Use: ${Object.keys(factories).join(", ")}`,
-    );
+    throw new Error(`Unknown algorithm "${name}". Use: ${Object.keys(factories).join(", ")}`);
   }
   return factory();
 }

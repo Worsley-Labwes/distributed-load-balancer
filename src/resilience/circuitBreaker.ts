@@ -103,6 +103,10 @@ export class CircuitBreakers {
     return this.of(backendId).state;
   }
 
+  forget(backendId: string): void {
+    this.breakers.delete(backendId);
+  }
+
   private of(backendId: string): CircuitBreaker {
     let breaker = this.breakers.get(backendId);
     if (!breaker) {

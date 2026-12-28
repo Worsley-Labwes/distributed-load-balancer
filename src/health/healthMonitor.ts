@@ -29,6 +29,17 @@ export class HealthMonitor {
     return this.stateOf(backendId).healthy;
   }
 
+  // A new backend starts as down until it passes enough health checks
+  requireChecks(backendId: string): void {
+    const state = this.stateOf(backendId);
+    state.healthy = false;
+    state.successes = 0;
+  }
+
+  forget(backendId: string): void {
+    this.states.delete(backendId);
+  }
+
   // Passive check: a real request worked
   reportSuccess(backendId: string): void {
     this.stateOf(backendId).passiveFailures = 0;
@@ -73,9 +84,11 @@ export class HealthMonitor {
         signal: AbortSignal.timeout(this.options.timeoutMs),
       });
       await response.body?.cancel();
+      if (!this.backends.includes(backend)) return; // removed while we waited
       if (!response.ok) throw new Error(`status ${response.status}`);
       this.recordCheckSuccess(backend.id);
     } catch (error) {
+      if (!this.backends.includes(backend)) return;
       this.recordCheckFailure(backend.id, error instanceof Error ? error.message : String(error));
     }
   }
@@ -89,7 +102,7 @@ export class HealthMonitor {
     if (state.successes >= this.options.recoveryThreshold) {
       state.healthy = true;
       state.passiveFailures = 0;
-      this.options.log?.(`${backendId} is UP again`);
+      this.options.log?.(`${backendId} is UP`);
     }
   }
 
