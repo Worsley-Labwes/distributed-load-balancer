@@ -4,6 +4,7 @@ import { orders, products, users } from "./data.js";
 export function createApp(serverId: string, latencyMs = 0) {
   const app = express();
   let requestsHandled = 0;
+  let failing = false;
 
   app.disable("x-powered-by");
 
@@ -16,8 +17,16 @@ export function createApp(serverId: string, latencyMs = 0) {
     res.json({ status: "ok", serverId });
   });
 
-  app.use("/api", (_req, _res, next) => {
+  // Failure switch for testing. Refused if the request came through the balancer.
+  app.post("/_chaos", (req, res) => {
+    if (req.get("x-forwarded-for")) return void res.sendStatus(404);
+    failing = req.query.fail === "true";
+    res.json({ serverId, failing });
+  });
+
+  app.use("/api", (_req, res, next) => {
     requestsHandled++;
+    if (failing) return void res.status(500).json({ error: "simulated failure" });
     if (latencyMs > 0) setTimeout(next, latencyMs);
     else next();
   });

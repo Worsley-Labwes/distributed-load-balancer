@@ -5,6 +5,13 @@ export const config = {
   algorithm: process.env.LB_ALGORITHM ?? "round-robin",
   connectTimeoutMs: 2000,
   responseTimeoutMs: 10_000,
+  maxRetries: Number(process.env.MAX_RETRIES ?? 1),
+  breaker: {
+    failureThreshold: Number(process.env.BREAKER_FAILURES ?? 5),
+    openMs: Number(process.env.BREAKER_OPEN_MS ?? 10_000),
+    halfOpenMaxRequests: 1,
+    successThreshold: 2,
+  },
   health: {
     intervalMs: Number(process.env.HEALTH_INTERVAL_MS ?? 2000),
     timeoutMs: Number(process.env.HEALTH_TIMEOUT_MS ?? 1000),

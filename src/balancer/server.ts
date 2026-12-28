@@ -1,12 +1,16 @@
 import { HealthMonitor } from "../health/healthMonitor.js";
 import { createProxyServer } from "../proxy/proxy.js";
+import { CircuitBreakers } from "../resilience/circuitBreaker.js";
 import { createAlgorithm } from "./algorithms/index.js";
 import { backends, config } from "./config.js";
 
 const algorithm = createAlgorithm(config.algorithm);
 const health = new HealthMonitor(backends, { ...config.health, log: console.log });
+const breakers = new CircuitBreakers({ ...config.breaker, log: console.log });
 const server = createProxyServer({
   health,
+  breakers,
+  maxRetries: config.maxRetries,
   backends,
   algorithm,
   connectTimeoutMs: config.connectTimeoutMs,
