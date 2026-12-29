@@ -1,0 +1,5 @@
+node_modules
+dashboard
+certs
+.env
+.git

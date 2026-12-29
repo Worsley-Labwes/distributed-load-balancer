@@ -1,5 +1,69 @@
+x-app: &app
+  build: .
+
 services:
   redis:
     image: redis:7-alpine
     ports:
       - "127.0.0.1:6379:6379"
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: loadbalancer
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lb -d loadbalancer"]
+      interval: 3s
+      retries: 20
+
+  server-1:
+    <<: *app
+    command: ["node", "--import", "tsx", "src/backends/server.ts", "server-1", "3001"]
+  server-2:
+    <<: *app
+    command: ["node", "--import", "tsx", "src/backends/server.ts", "server-2", "3002"]
+  server-3:
+    <<: *app
+    command: ["node", "--import", "tsx", "src/backends/server.ts", "server-3", "3003"]
+  server-4:
+    <<: *app
+    command: ["node", "--import", "tsx", "src/backends/server.ts", "server-4", "3004"]
+  server-5:
+    <<: *app
+    command: ["node", "--import", "tsx", "src/backends/server.ts", "server-5", "3005"]
+  server-6:
+    <<: *app
+    profiles: ["extra"] # starts only when asked
+    command: ["node", "--import", "tsx", "src/backends/server.ts", "server-6", "3006"]
+
+  balancer:
+    <<: *app
+    ports:
+      - "8080:8080"
+      - "127.0.0.1:9090:9090"
+    environment:
+      BACKEND_ADDRESSES: server-1:3001,server-2:3002,server-3:3003,server-4:3004,server-5:3005
+      ALLOWED_BACKEND_HOSTS: server-1,server-2,server-3,server-4,server-5,server-6
+      ADMIN_HOST: 0.0.0.0
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?set it in .env}
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://lb:${POSTGRES_PASSWORD}@postgres:5432/loadbalancer
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      - balancer
+
+volumes:
+  pgdata:

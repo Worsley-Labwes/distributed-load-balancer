@@ -6,6 +6,7 @@ export const config = {
   connectTimeoutMs: 2000,
   responseTimeoutMs: 10_000,
   admin: {
+    host: process.env.ADMIN_HOST ?? "127.0.0.1",
     port: Number(process.env.ADMIN_PORT ?? 9090),
     apiKey: process.env.ADMIN_API_KEY,
   },
@@ -14,6 +15,7 @@ export const config = {
     minPort: 3001,
     maxPort: 3099,
   },
+  databaseUrl: process.env.DATABASE_URL,
   redisUrl: process.env.REDIS_URL,
   tls: {
     certFile: process.env.TLS_CERT_FILE,
@@ -41,12 +43,15 @@ export const config = {
   },
 };
 
-// How many of the five start in the pool. Add the others through the admin API.
-const initialCount = Number(process.env.INITIAL_BACKENDS ?? 5);
-const weights = [5, 3, 2, 1, 1].slice(0, initialCount);
+// Where the backends are. Docker Compose sets BACKEND_ADDRESSES to the service names.
+const addresses =
+  process.env.BACKEND_ADDRESSES?.split(",") ?? [1, 2, 3, 4, 5].map((n) => `127.0.0.1:${3000 + n}`);
+// How many start in the pool. Add the others through the admin API.
+const initialCount = Number(process.env.INITIAL_BACKENDS ?? addresses.length);
+const weights = [5, 3, 2, 1, 1];
 
-export const backends: Backend[] = weights.map((weight, i) => ({
+export const backends: Backend[] = addresses.slice(0, initialCount).map((address, i) => ({
   id: `server-${i + 1}`,
-  weight,
-  url: new URL(`http://127.0.0.1:${3001 + i}`),
+  weight: weights[i] ?? 1,
+  url: new URL(`http://${address}`),
 }));
