@@ -4,7 +4,8 @@ import { orders, products, users } from "./data.js";
 export function createApp(serverId: string, latencyMs = 0) {
   const app = express();
   let requestsHandled = 0;
-  let failing = false;
+  // Faults we can switch on for testing
+  let chaos = { rate: 0, status: 500, delayMs: 0 };
 
   app.disable("x-powered-by");
 
@@ -18,17 +19,29 @@ export function createApp(serverId: string, latencyMs = 0) {
   });
 
   // Failure switch for testing. Refused if the request came through the balancer.
+  // ?fail=true or ?rate=0.5 (share of requests that fail), ?status=503, ?delay=2000
   app.post("/_chaos", (req, res) => {
     if (req.get("x-forwarded-for")) return void res.sendStatus(404);
-    failing = req.query.fail === "true";
-    res.json({ serverId, failing });
+    const { fail, rate, status, delay } = req.query;
+    chaos = {
+      rate: Math.min(Math.max(Number(rate ?? (fail === "true" ? 1 : 0)) || 0, 0), 1),
+      status: [500, 502, 503, 504].includes(Number(status)) ? Number(status) : 500,
+      delayMs: Math.min(Math.max(Number(delay) || 0, 0), 30_000),
+    };
+    res.json({ serverId, ...chaos });
   });
 
   app.use("/api", (_req, res, next) => {
     requestsHandled++;
-    if (failing) return void res.status(500).json({ error: "simulated failure" });
-    if (latencyMs > 0) setTimeout(next, latencyMs);
-    else next();
+    const respond = () => {
+      if (Math.random() < chaos.rate) {
+        return void res.status(chaos.status).json({ error: "simulated failure" });
+      }
+      next();
+    };
+    const wait = latencyMs + chaos.delayMs;
+    if (wait > 0) setTimeout(respond, wait);
+    else respond();
   });
 
   app.get("/api/users", (_req, res) => {
